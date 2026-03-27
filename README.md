@@ -86,4 +86,4 @@ Given the **3-hour constraint**, the following priorities were set:
     ```
 
 ---
-*Developed for the BS23 Flutter Technical Test.*
+*Developed for the BS23 Flutter Technical Test.*# FlutterRiverpodArchitecture
