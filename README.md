@@ -1,8 +1,4 @@
-# BS23 Task
-
-A Flutter application demonstrating secure session handling, clean architecture, and transaction management for a fintech domain.
-
-## 🚀 Architecture Overview
+# 🚀 Architecture Overview
 This project follows **Clean Architecture** to ensure separation of concerns and testability:
 
 * State Management: Riverpod
