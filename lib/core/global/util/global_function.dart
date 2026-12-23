@@ -1,17 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
-import 'package:hive/hive.dart';
 import 'package:intl/intl.dart';
-import 'package:restart_app/restart_app.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../main.dart';
-import '../../config/router_config.dart';
-
-hideKeyboard() {
+void hideKeyboard() {
   FocusManager.instance.primaryFocus?.unfocus();
 }
 
@@ -27,13 +18,12 @@ String formatToReadableNumber(num value) {
   }
 }
 
-
 class TwoDigitAfterDecimalValueFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue,
-      TextEditingValue newValue,
-      ) {
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final regEx = RegExp(r'^\d*\.?\d{0,2}$');
 
     // Allow only if new input fully matches pattern
@@ -46,19 +36,21 @@ class TwoDigitAfterDecimalValueFormatter extends TextInputFormatter {
   }
 }
 
-
 String formatNumber(num number) {
   final formatter = NumberFormat('#,##0.00', 'en_US');
-  var factor = 10;
-  return formatter.format(number * factor);
+  return formatter.format(number);
 }
 
+void showMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
 
 void copyToClipboard(BuildContext context, String textToCopy) {
   Clipboard.setData(ClipboardData(text: textToCopy));
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Copied to clipboard!')),
-  );
+  ScaffoldMessenger.of(context)
+      .showSnackBar(const SnackBar(content: Text('Copied to clipboard!')));
 }
 
 String formatIsoDate(String isoDate) {
@@ -76,7 +68,7 @@ String convertTo24Hour(String time12) {
 }
 
 String convertTo12Hour(String time24) {
-  final dateTime = DateFormat('hh:mm:ss').parse(time24);
+  final dateTime = DateFormat('HH:mm:ss').parse(time24);
   return DateFormat('hh:mm a').format(dateTime);
 }
 
@@ -104,14 +96,12 @@ String convertToDMY(String dateStr) {
 DateTime convertStringToDate(String dateStr) {
   return DateFormat("yyyy-MM-dd").parse(dateStr);
 }
-  // Try parsing with weekday
-
-
+// Try parsing with weekday
 
 String getDayLabel(DateTime date) {
   final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final input = DateTime(date.year, date.month, date.day);
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final input = DateTime.utc(date.year, date.month, date.day);
 
   final difference = today.difference(input).inDays;
 
@@ -119,6 +109,8 @@ String getDayLabel(DateTime date) {
     return 'Today';
   } else if (difference == 1) {
     return 'Yesterday';
+  } else if (difference < 0 || difference >= 7) {
+    return formatDate(date);
   } else {
     const dayNames = [
       'Monday',
@@ -142,48 +134,23 @@ Color hexToColor(String hexString) {
 }
 
 String colorToHex(Color color) {
-  return '#'
-      '${color.red.toRadixString(16).padLeft(2, '0')}'
-      '${color.green.toRadixString(16).padLeft(2, '0')}'
-      '${color.blue.toRadixString(16).padLeft(2, '0')}'
-      .toUpperCase();
+  final rgb = color.toARGB32() & 0xFFFFFF;
+  return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
 }
 
-final Map<String, bool> _debounceMap = {};
-Future<void> debounceTap(BuildContext context,  VoidCallback? action, {String key = "click",int delayMilliseconds = 100,}) async {
-  if (_debounceMap[key] == true) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Please wait sometime',
-        style: TextStyle(
-          color: Colors.red,
-        ),
-      )),
-    );
-    return;
+final Set<String> _busyKeys = {};
+
+/// Runs [action] and ignores further taps with the same [key] for a moment.
+Future<void> debounceTap(
+  VoidCallback? action, {
+  String key = 'click',
+  int delayMilliseconds = 300,
+}) async {
+  if (!_busyKeys.add(key)) return;
+  try {
+    action?.call();
+    await Future<void>.delayed(Duration(milliseconds: delayMilliseconds));
+  } finally {
+    _busyKeys.remove(key);
   }
-  _debounceMap[key] = true;
-  action?.call();
-
-  await Future.delayed(Duration(milliseconds: delayMilliseconds));
-  _debounceMap[key] = false;
 }
-
-Map<String, String> decodeBasicAuthToken(String token) {
-  final decodedBytes = base64Decode(token);
-  final decodedString = utf8.decode(decodedBytes);
-
-  final parts = decodedString.split(':');
-
-  return {
-    'email': parts[0],
-    'password': parts[1],
-  };
-}
-
-Future<void> logout(BuildContext context) async {
-  await SharedPreferences.getInstance().then((p) => p.clear());
-  AppRoot.of(context).restartProviders();
-  context.pushReplacement(RouterPath.signInScreenPath); // GoRouter
-}
-
-

@@ -1,64 +1,50 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/api_config.dart';
+import '../../../core/config/network/api_exception.dart';
 import '../../../core/config/network/dio_client.dart';
-import '../../../core/config/network/dio_exceptions.dart';
 import '../model/request/update_trx_request_body.dart';
-import '../model/response/TransactionListResponseModel.dart';
+import '../model/response/transaction_list_response_model.dart';
 import '../model/response/update_tex_response_model.dart';
 
+final dashboardRepositoryProvider = Provider<DashboardRepository>(
+  (ref) => DashboardRepository(ref.watch(dioProvider)),
+);
+
 class DashboardRepository {
+  const DashboardRepository(this._dio);
+
+  final Dio _dio;
+
   Future<List<TransactionListResponseModel>> getTransactionList() async {
     try {
-      Response response = await DioClient().dio.get(
+      final response = await _dio.get<List<dynamic>>(
         UrlUtils.transactionListUrl,
-        options: Options(
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        ),
       );
-
-      // ✅ response.data is List
-      final List list = response.data;
-
-      return list
+      return (response.data ?? [])
           .map((e) => TransactionListResponseModel.fromJson(e))
           .toList();
-
-    } catch (e) {
-      var errorMessage = e.toString();
-      if (e is DioException) {
-        errorMessage = DioExceptions.fromDioError(e).toString();
-      }
-      debugPrint(errorMessage);
-
-      return [];
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
     }
   }
 
-
-  Future<UpdateTexResponseModel> updateTrxStatus({required UpdateTrxRequestBody body}) async {
+  Future<UpdateTexResponseModel> updateTrxStatus({
+    required UpdateTrxRequestBody body,
+  }) async {
     try {
-      Response response = await DioClient().dio.post(UrlUtils.transactionStatusUpdateUrl,
-          data: body.toJson(),
-          options: Options(
-            headers: {
-              'Content-Type': 'application/json'
-            },
-          ));
-      return UpdateTexResponseModel.fromJson(response.data);
-    } catch (e) {
-      var errorMessage = e.toString();
-      if (e is DioException) {
-        errorMessage = DioExceptions.fromDioError(e).toString();
+      final response = await _dio.post<Map<String, dynamic>>(
+        UrlUtils.transactionStatusUpdateUrl,
+        data: body.toJson(),
+      );
+      final result = UpdateTexResponseModel.fromJson(response.data ?? {});
+      if (result.id == null) {
+        throw const ApiException('The status could not be updated.');
       }
-      debugPrint(errorMessage);
-
-      return UpdateTexResponseModel();
+      return result;
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
     }
   }
-
-
 }

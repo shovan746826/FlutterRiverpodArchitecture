@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../config/color_config.dart';
-import '../../config/size_config.dart';
 import '../util/global_function.dart';
-
 
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
@@ -47,68 +45,77 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: btnOpacity,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          splashColor:
-          btnColor ?? ColorConfig.whiteColor.withValues(alpha: 0.5),
-          highlightColor:
-          btnColor ?? ColorConfig.greyColor.withValues(alpha: 1.0),
-          borderRadius: BorderRadius.circular(btnBorderRadius),
-          onTap: () async {
-            await debounceTap(context, onPressed);
-          },
-          child: Container(
-            height: btnHeight ?? 48.h,
-            width: btnWidth ?? SizeConfig.screenWidth,
-            margin: EdgeInsets.symmetric(
-              horizontal: btnMarginHorizontal,
-              vertical: btnMarginVertical,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(btnBorderRadius),
-              color: btnColor ?? ColorConfig.primaryColor,
-              gradient: btnColor != null
-                  ? null
-                  : LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: isPrimaryButton
-                      ? [
-                    ColorConfig.backgroundColorDark,
-                    ColorConfig.primaryColor,
-                    ColorConfig.secondaryColor
-                  ]
-                      : [
-                    (btnColor ?? ColorConfig.whiteColor),
-                    (btnColor ?? ColorConfig.greyLightColor)
-                  ]),
-              border: Border.all(
-                width: borderWidth ?? 1,
-                color: borderColor ??
-                    (isPrimaryButton
-                        ? ColorConfig.primaryColor
-                        : ColorConfig.blackColor),
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: btnMarginHorizontal,
+        vertical: btnMarginVertical,
+      ),
+      child: Opacity(
+        opacity: btnOpacity,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            splashColor:
+                btnColor ?? ColorConfig.whiteColor.withValues(alpha: 0.5),
+            highlightColor:
+                btnColor ?? ColorConfig.greyColor.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(btnBorderRadius),
+            onTap: onPressed == null
+                ? null
+                : () => debounceTap(onPressed, key: btnText),
+            child: Ink(
+              height: btnHeight ?? 48.h,
+              width: btnWidth,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(btnBorderRadius),
+                color: btnColor ?? ColorConfig.primaryColor,
+                gradient: btnColor != null
+                    ? null
+                    : LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: isPrimaryButton
+                            ? [
+                                ColorConfig.backgroundColorDark,
+                                ColorConfig.primaryColor,
+                                ColorConfig.secondaryColor,
+                              ]
+                            : [
+                                (btnColor ?? ColorConfig.whiteColor),
+                                (btnColor ?? ColorConfig.greyLightColor),
+                              ],
+                      ),
+                border: Border.all(
+                  width: borderWidth,
+                  color:
+                      borderColor ??
+                      (isPrimaryButton
+                          ? ColorConfig.primaryColor
+                          : ColorConfig.blackColor),
+                ),
               ),
-            ),
-            child: Center(
-              child: btnText.isEmpty
-                  ? Icon(enableIconOnlyBtn,
-                  size: 35, color: ColorConfig.whiteColor)
-                  : Text(
-                btnText,
-                style: btnTextStyle ??
-                    TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: btnTextColor ??
-                          (isPrimaryButton
-                              ? ColorConfig.whiteColor
-                              : ColorConfig.textColorSecondary),
-                    ),
-                textAlign: TextAlign.center,
+              child: Center(
+                child: btnText.isEmpty
+                    ? Icon(
+                        enableIconOnlyBtn,
+                        size: 35,
+                        color: ColorConfig.whiteColor,
+                      )
+                    : Text(
+                        btnText,
+                        style:
+                            btnTextStyle ??
+                            TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color:
+                                  btnTextColor ??
+                                  (isPrimaryButton
+                                      ? ColorConfig.whiteColor
+                                      : ColorConfig.textColorSecondary),
+                            ),
+                        textAlign: TextAlign.center,
+                      ),
               ),
             ),
           ),
@@ -154,50 +161,57 @@ class PrimaryButtonOuter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: btnOpacity,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          splashColor:
-          btnColor ?? ColorConfig.whiteColor.withValues(alpha: 0.5),
-          highlightColor:
-          btnColor ?? ColorConfig.greyColor.withValues(alpha: 1.0),
-          borderRadius: BorderRadius.circular(btnBorderRadius),
-          onTap: onPressed,
-          child: Container(
-            height: btnHeight ?? 48.h,
-            width: btnWidth ?? SizeConfig.screenWidth,
-            margin: EdgeInsets.symmetric(
-              horizontal: btnMarginHorizontal,
-              vertical: btnMarginVertical,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(btnBorderRadius),
-              color: ColorConfig.transparentColor,
-              border: Border.all(
-                width: 1,
-                color: isPrimaryButton
-                    ? ColorConfig.primaryColor
-                    : ColorConfig.secondaryColor,
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: btnMarginHorizontal,
+        vertical: btnMarginVertical,
+      ),
+      child: Opacity(
+        opacity: btnOpacity,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            splashColor:
+                btnColor ?? ColorConfig.whiteColor.withValues(alpha: 0.5),
+            highlightColor:
+                btnColor ?? ColorConfig.greyColor.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(btnBorderRadius),
+            onTap: onPressed,
+            child: Ink(
+              height: btnHeight ?? 48.h,
+              width: btnWidth,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(btnBorderRadius),
+                color: ColorConfig.transparentColor,
+                border: Border.all(
+                  width: 1,
+                  color: isPrimaryButton
+                      ? ColorConfig.primaryColor
+                      : ColorConfig.secondaryColor,
+                ),
               ),
-            ),
-            child: Center(
-              child: btnText.isEmpty
-                  ? Icon(enableIconOnlyBtn,
-                  size: 35, color: ColorConfig.whiteColor)
-                  : Text(
-                btnText,
-                style: btnTextStyle ??
-                    TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: btnTextColor ??
-                          (isPrimaryButton
-                              ? ColorConfig.whiteColor
-                              : ColorConfig.textColorSecondary),
-                    ),
-                textAlign: TextAlign.center,
+              child: Center(
+                child: btnText.isEmpty
+                    ? Icon(
+                        enableIconOnlyBtn,
+                        size: 35,
+                        color: ColorConfig.whiteColor,
+                      )
+                    : Text(
+                        btnText,
+                        style:
+                            btnTextStyle ??
+                            TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color:
+                                  btnTextColor ??
+                                  (isPrimaryButton
+                                      ? ColorConfig.whiteColor
+                                      : ColorConfig.textColorSecondary),
+                            ),
+                        textAlign: TextAlign.center,
+                      ),
               ),
             ),
           ),
@@ -205,5 +219,4 @@ class PrimaryButtonOuter extends StatelessWidget {
       ),
     );
   }
-
 }

@@ -3,6 +3,7 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../config/color_config.dart';
+
 class ColorPickerView extends StatefulWidget {
   const ColorPickerView({super.key});
 
@@ -19,7 +20,6 @@ class _ColorPickerViewState extends State<ColorPickerView> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-
           // Selected Color Circle
           // Container(
           //   width: 72.w,
@@ -42,7 +42,6 @@ class _ColorPickerViewState extends State<ColorPickerView> {
           //   ),
           // ),
 
-
           // Circular Wheel Picker
           ColorPicker(
             pickerColor: currentColor,
@@ -57,7 +56,6 @@ class _ColorPickerViewState extends State<ColorPickerView> {
             displayThumbColor: true,
             labelTypes: const [], // hide labels
           ),
-
 
           // Bottom Buttons
           Row(
@@ -90,12 +88,13 @@ class _ColorPickerViewState extends State<ColorPickerView> {
                 onPressed: () => Navigator.pop(context, currentColor),
                 style: ElevatedButton.styleFrom(
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r)),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
                 ),
                 child: const Text("Set"),
               ),
             ],
-          )
+          ),
         ],
       ),
     );

@@ -36,10 +36,8 @@ class ColorConfig {
   static const Color greenColor = Color(0xFF4BC03C);
   static const Color circleStrokeWidth = Color(0xFF09FBD3);
 
-
   // BlueGray
   static const Color blueGray700 = Color(0XFF505673);
-
 
   // Green
   static const Color green400 = Color(0XFF4EA776);
@@ -57,7 +55,7 @@ class ColorConfig {
 
   static var toggoleBgColor = const Color(0xffEDEFF2);
 
-  static var shadowColor = const Color(0xff38CFFF).withOpacity(0.1);
+  static var shadowColor = const Color(0xff38CFFF).withValues(alpha: 0.1);
   static var dividerColor = const Color(0xff4754C5);
 
   static Color btnColorGradiantOne = const Color(0xff00A86B);
@@ -84,12 +82,11 @@ class ColorConfig {
   static var robiBg = const Color(0xffFDF9E6);
   static var broderColor = const Color(0xFFDEE1E6);
 
-
   static var backgroundGradientColor_1 = const Color(0xff000000);
   static var backgroundGradientColor_2 = const Color(0xff11102F);
   static var backgroundGradientColor_3 = const Color(0xE400265C);
 
-  static Gradient backgroundGradientColor =  LinearGradient(
+  static Gradient backgroundGradientColor = LinearGradient(
     colors: [
       backgroundGradientColor_1,
       backgroundGradientColor_2,
@@ -101,14 +98,8 @@ class ColorConfig {
     end: Alignment.bottomRight,
   );
 
-
-
-
-  static Gradient lineGradientColor =  const LinearGradient(
-    colors: [
-      Color(0xff35228E),
-      Color(0xb335228e),
-    ],
+  static Gradient lineGradientColor = const LinearGradient(
+    colors: [Color(0xff35228E), Color(0xb335228e)],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
@@ -116,13 +107,12 @@ class ColorConfig {
   static Gradient goldenGradientColor = const LinearGradient(
     colors: [
       Color.fromRGBO(255, 249, 215, 1), // Gold
-      Color.fromRGBO(85, 0, 9, 1),     // Dark Red
-      Color.fromRGBO(255, 237, 132, 1) // Light Yellow
+      Color.fromRGBO(85, 0, 9, 1), // Dark Red
+      Color.fromRGBO(255, 237, 132, 1), // Light Yellow
     ],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
-
 
   static const Gradient pieChartGradientColor = SweepGradient(
     colors: [
@@ -136,12 +126,8 @@ class ColorConfig {
     transform: GradientRotation(-3.14159 / 2), // start from top (optional)
   );
 
-  static Gradient selectedButtonGradientColor =  const LinearGradient(
-    colors: [
-
-      Color.fromRGBO(43, 61, 141, 1),
-      Color.fromRGBO(12, 17, 39, 1),
-    ],
+  static Gradient selectedButtonGradientColor = const LinearGradient(
+    colors: [Color.fromRGBO(43, 61, 141, 1), Color.fromRGBO(12, 17, 39, 1)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
@@ -163,4 +149,3 @@ Green : #7CBB15
 Sky Deep : #30ADE5
 Light Gray : #FDF8EA
 */
-

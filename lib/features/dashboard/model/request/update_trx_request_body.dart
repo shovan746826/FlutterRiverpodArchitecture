@@ -1,10 +1,9 @@
-/// tnx_id : 123
-/// action : "Approved"
+// tnx_id : 123
+// action : "Approved"
+library;
 
 class UpdateTrxRequestBody {
-  UpdateTrxRequestBody({
-      this.tnxId, 
-      this.action,});
+  UpdateTrxRequestBody({this.tnxId, this.action});
 
   UpdateTrxRequestBody.fromJson(dynamic json) {
     tnxId = json['tnx_id'];
@@ -19,5 +18,4 @@ class UpdateTrxRequestBody {
     map['action'] = action;
     return map;
   }
-
 }

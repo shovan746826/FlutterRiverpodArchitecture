@@ -1,56 +1,36 @@
-import 'package:bs23/features/dashboard/controller/dashboard_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../model/response/TransactionListResponseModel.dart';
+import '../controller/dashboard_controller.dart';
+import '../controller/search_query_controller.dart';
+import '../model/response/transaction_list_response_model.dart';
 
+final dashboardControllerProvider =
+    AsyncNotifierProvider.autoDispose<
+      DashboardController,
+      List<TransactionListResponseModel>
+    >(DashboardController.new);
 
-var dashboardController = ChangeNotifierProvider((ref) {
-  DashboardController controller = DashboardController();
-  return controller;
-});
+final searchQueryProvider =
+    NotifierProvider.autoDispose<SearchQueryController, String>(
+      SearchQueryController.new,
+    );
 
-final getTransactionListProvider = StateNotifierProvider<TransactionListNotifier, AsyncValue<List<TransactionListResponseModel>>>((ref) {
-  return TransactionListNotifier(DashboardController());
-});
+/// The loaded transactions that match the search text.
+final filteredTransactionsProvider =
+    Provider.autoDispose<List<TransactionListResponseModel>>((ref) {
+      final items = ref.watch(dashboardControllerProvider).value ?? [];
+      final query = ref.watch(searchQueryProvider).trim().toLowerCase();
+      if (query.isEmpty) return items;
+      return items
+          .where((e) => (e.merchantName ?? '').toLowerCase().contains(query))
+          .toList();
+    });
 
-class TransactionListNotifier extends StateNotifier<AsyncValue<List<TransactionListResponseModel>>> {
-  TransactionListNotifier(this.controller) : super(const AsyncValue.data([]));
-  DashboardController controller;
-
-  getTransactionList() async {
-    if((state.value ?? []).isEmpty) {
-      state = const AsyncValue.loading(); // Set loading state before fetching data
-    }
-    try {
-      final newItems = await controller.getTransactionList();
-      if((state.value ?? []).isEmpty) {
-        state = AsyncValue.data(newItems);
-      }else{
-        state = state.whenData((items) => [...items, ...newItems]);
+final transactionProvider = Provider.autoDispose
+    .family<TransactionListResponseModel?, num?>((ref, reference) {
+      final items = ref.watch(dashboardControllerProvider).value ?? [];
+      for (final item in items) {
+        if (item.reference == reference) return item;
       }
-    } catch (e, stack) {
-      state = AsyncValue.error(e, stack); // Handle errors properly
-    }
-  }
-
-  searchTransactionList(String keyword) async {
-    if((state.value ?? []).isEmpty) {
-      state = const AsyncValue.loading(); // Set loading state before fetching data
-    }
-    try {
-      final newItems = await controller.searchTransaction(keyword);
-      state = AsyncValue.data(newItems);
-    } catch (e, stack) {
-      state = AsyncValue.error(e, stack); // Handle errors properly
-    }
-  }
-
-  void clearState() {
-    state = const AsyncValue.data([]);
-  }
-}
-
-
-var searchEnableProvider = StateProvider.autoDispose<bool>((ref) => false);
-
-var searchFilterListProvider = StateProvider.autoDispose<List<TransactionListResponseModel>>((ref) => []);
+      return null;
+    });

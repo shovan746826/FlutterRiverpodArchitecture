@@ -1,10 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 class CustomInterceptor extends Interceptor {
-
   final bool request;
   final bool requestHeader;
   final bool requestBody;
@@ -15,21 +14,49 @@ class CustomInterceptor extends Interceptor {
   static const String tabStep = '    ';
   final bool compact;
   final int maxWidth;
-  void Function(Object object) logPrint;
+  final void Function(Object object) logPrint;
 
-  CustomInterceptor(
-      {
-        this.request = true,
-        this.requestHeader = false,
-        this.requestBody = false,
-        this.responseHeader = false,
-        this.responseBody = true,
-        this.error = true,
-        this.maxWidth = 90,
-        this.compact = true,
-        this.logPrint = print,
+  CustomInterceptor({
+    this.request = true,
+    this.requestHeader = false,
+    this.requestBody = false,
+    this.responseHeader = false,
+    this.responseBody = true,
+    this.error = true,
+    this.maxWidth = 90,
+    this.compact = true,
+    this.logPrint = _debugLog,
+  });
 
-      });
+  static void _debugLog(Object object) => debugPrint(object.toString());
+
+  static const _secretKeys = {
+    'authorization',
+    'cookie',
+    'set-cookie',
+    'password',
+    'pin',
+    'otp',
+    'token',
+    'access_token',
+    'accesstoken',
+    'refresh_token',
+    'refreshtoken',
+  };
+
+  /// Copies [value] with credentials masked, so they never reach the log.
+  static dynamic _redact(dynamic value) {
+    if (value is Map) {
+      return {
+        for (final entry in value.entries)
+          entry.key: _secretKeys.contains(entry.key.toString().toLowerCase())
+              ? '***'
+              : _redact(entry.value),
+      };
+    }
+    if (value is List) return value.map(_redact).toList();
+    return value;
+  }
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -45,23 +72,22 @@ class CustomInterceptor extends Interceptor {
       requestHeaders['followRedirects'] = options.followRedirects;
       requestHeaders['connectTimeout'] = options.connectTimeout;
       requestHeaders['receiveTimeout'] = options.receiveTimeout;
-      // if(accessToken.isNotEmpty){
-      //   requestHeaders['Authorization'] = "Bearer $accessToken";
-      // }
-      _printMapAsTable(requestHeaders, header: 'Headers');
+      _printMapAsTable(_redact(requestHeaders) as Map, header: 'Headers');
       _printMapAsTable(options.extra, header: 'Extras');
-      options.headers.addAll(requestHeaders);
-
     }
     if (requestBody && options.method != 'GET') {
       final dynamic data = options.data;
       if (data != null) {
-        if (data is Map) _printMapAsTable(options.data as Map?, header: 'Body');
-        if (data is FormData) {
+        if (data is Map) {
+          _printMapAsTable(_redact(data) as Map, header: 'Body');
+        } else if (data is FormData) {
           final formDataMap = <String, dynamic>{}
             ..addEntries(data.fields)
             ..addEntries(data.files);
-          _printMapAsTable(formDataMap, header: 'Form data | ${data.boundary}');
+          _printMapAsTable(
+            _redact(formDataMap) as Map,
+            header: 'Form data | ${data.boundary}',
+          );
         } else {
           _printBlock(data.toString());
         }
@@ -71,14 +97,15 @@ class CustomInterceptor extends Interceptor {
   }
 
   @override
-  void onError(DioError err, ErrorInterceptorHandler handler) {
+  void onError(DioException err, ErrorInterceptorHandler handler) {
     if (error) {
-      if (err.type == DioErrorType.badResponse) {
+      if (err.type == DioExceptionType.badResponse) {
         final uri = err.response?.requestOptions.uri;
         _printBoxed(
-            header:
-            'DioError ║ Status: ${err.response?.statusCode} ${err.response?.statusMessage}',
-            text: uri.toString());
+          header:
+              'DioError ║ Status: ${err.response?.statusCode} ${err.response?.statusMessage}',
+          text: uri.toString(),
+        );
         if (err.response != null && err.response?.data != null) {
           logPrint('╔ ${err.type.toString()}');
           _printResponse(err.response!);
@@ -97,8 +124,9 @@ class CustomInterceptor extends Interceptor {
     _printResponseHeader(response);
     if (responseHeader) {
       final responseHeaders = <String, String>{};
-      response.headers
-          .forEach((k, list) => responseHeaders[k] = list.toString());
+      response.headers.forEach(
+        (k, list) => responseHeaders[k] = list.toString(),
+      );
       _printMapAsTable(responseHeaders, header: 'Headers');
     }
 
@@ -110,9 +138,6 @@ class CustomInterceptor extends Interceptor {
       _printLine('╚');
     }
 
-    if(!(response.realUri.toString().contains("https://api.telegram.org/"))){
-      //  EventTracker().eventTracker(eventName: "ApiCalling", pageName: "api", routePath: "${response.realUri}", message: "statusCode: ${response.statusCode}");
-    }
     super.onResponse(response, handler);
   }
 
@@ -126,11 +151,14 @@ class CustomInterceptor extends Interceptor {
   void _printResponse(Response response) {
     if (response.data != null) {
       if (response.data is Map) {
-        _printPrettyMap(response.data as Map);
+        _printPrettyMap(_redact(response.data) as Map);
       } else if (response.data is List) {
         logPrint('║${_indent()}[');
-        _printList(response.data as List);
-        logPrint('║${_indent()}[');
+        // Logging hundreds of rows makes debug builds stutter.
+        final rows = response.data as List;
+        _printList(_redact(rows.take(3).toList()) as List);
+        if (rows.length > 3) logPrint('║ ... ${rows.length - 3} more');
+        logPrint('║${_indent()}]');
       } else {
         _printBlock(response.data.toString());
       }
@@ -141,9 +169,10 @@ class CustomInterceptor extends Interceptor {
     final uri = response.requestOptions.uri;
     final method = response.requestOptions.method;
     _printBoxed(
-        header:
-        'Response ║ $method ║ Status: ${response.statusCode} ${response.statusMessage}',
-        text: uri.toString());
+      header:
+          'Response ║ $method ║ Status: ${response.statusCode} ${response.statusMessage}',
+      text: uri.toString(),
+    );
   }
 
   void _printRequestHeader(RequestOptions options) {
@@ -170,24 +199,28 @@ class CustomInterceptor extends Interceptor {
   void _printBlock(String msg) {
     final lines = (msg.length / maxWidth).ceil();
     for (var i = 0; i < lines; ++i) {
-      logPrint((i >= 0 ? '║ ' : '') +
-          msg.substring(i * maxWidth,
-              math.min<int>(i * maxWidth + maxWidth, msg.length)));
+      logPrint(
+        (i >= 0 ? '║ ' : '') +
+            msg.substring(
+              i * maxWidth,
+              math.min<int>(i * maxWidth + maxWidth, msg.length),
+            ),
+      );
     }
   }
 
   String _indent([int tabCount = initialTab]) => tabStep * tabCount;
 
   void _printPrettyMap(
-      Map data, {
-        int tabs = initialTab,
-        bool isListItem = false,
-        bool isLast = false,
-      }) {
-    var _tabs = tabs;
-    final isRoot = _tabs == initialTab;
-    final initialIndent = _indent(_tabs);
-    _tabs++;
+    Map data, {
+    int tabs = initialTab,
+    bool isListItem = false,
+    bool isLast = false,
+  }) {
+    var tabs0 = tabs;
+    final isRoot = tabs0 == initialTab;
+    final initialIndent = _indent(tabs0);
+    tabs0++;
 
     if (isRoot || isListItem) logPrint('║$initialIndent{');
 
@@ -199,31 +232,32 @@ class CustomInterceptor extends Interceptor {
       }
       if (value is Map) {
         if (compact && _canFlattenMap(value)) {
-          logPrint('║${_indent(_tabs)} $key: $value${!isLast ? ',' : ''}');
+          logPrint('║${_indent(tabs0)} $key: $value${!isLast ? ',' : ''}');
         } else {
-          logPrint('║${_indent(_tabs)} $key: {');
-          _printPrettyMap(value, tabs: _tabs);
+          logPrint('║${_indent(tabs0)} $key: {');
+          _printPrettyMap(value, tabs: tabs0);
         }
       } else if (value is List) {
         if (compact && _canFlattenList(value)) {
-          logPrint('║${_indent(_tabs)} $key: ${value.toString()}');
+          logPrint('║${_indent(tabs0)} $key: ${value.toString()}');
         } else {
-          logPrint('║${_indent(_tabs)} $key: [');
-          _printList(value, tabs: _tabs);
-          logPrint('║${_indent(_tabs)} ]${isLast ? '' : ','}');
+          logPrint('║${_indent(tabs0)} $key: [');
+          _printList(value, tabs: tabs0);
+          logPrint('║${_indent(tabs0)} ]${isLast ? '' : ','}');
         }
       } else {
         final msg = value.toString().replaceAll('\n', '');
-        final indent = _indent(_tabs);
+        final indent = _indent(tabs0);
         final linWidth = maxWidth - indent.length;
         if (msg.length + indent.length > linWidth) {
           final lines = (msg.length / linWidth).ceil();
           for (var i = 0; i < lines; ++i) {
             logPrint(
-                '║${_indent(_tabs)} ${msg.substring(i * linWidth, math.min<int>(i * linWidth + linWidth, msg.length))}');
+              '║${_indent(tabs0)} ${msg.substring(i * linWidth, math.min<int>(i * linWidth + linWidth, msg.length))}',
+            );
           }
         } else {
-          logPrint('║${_indent(_tabs)} $key: $msg${!isLast ? ',' : ''}');
+          logPrint('║${_indent(tabs0)} $key: $msg${!isLast ? ',' : ''}');
         }
       }
     });
@@ -248,8 +282,8 @@ class CustomInterceptor extends Interceptor {
 
   bool _canFlattenMap(Map map) {
     return map.values
-        .where((dynamic val) => val is Map || val is List)
-        .isEmpty &&
+            .where((dynamic val) => val is Map || val is List)
+            .isEmpty &&
         map.toString().length < maxWidth;
   }
 
@@ -261,7 +295,8 @@ class CustomInterceptor extends Interceptor {
     if (map == null || map.isEmpty) return;
     logPrint('╔ $header ');
     map.forEach(
-            (dynamic key, dynamic value) => _printKV(key.toString(), value));
+      (dynamic key, dynamic value) => _printKV(key.toString(), value),
+    );
     _printLine('╚');
   }
 }

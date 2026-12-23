@@ -4,10 +4,9 @@ import 'package:pinput/pinput.dart';
 import '../../config/color_config.dart';
 import '../../config/theme_config.dart';
 
-
-
 class CustomPinView extends StatelessWidget {
-  const CustomPinView({super.key,
+  const CustomPinView({
+    super.key,
     required this.validator,
     this.obsecureText = false,
     this.onCompleted,
@@ -16,7 +15,8 @@ class CustomPinView extends StatelessWidget {
     this.enabled = true,
     this.readOnly = false,
     this.pinTheme,
-    this.onChanged});
+    this.onChanged,
+  });
 
   final TextEditingController? controller;
   final FormFieldValidator<String> validator;
@@ -34,53 +34,77 @@ class CustomPinView extends StatelessWidget {
       controller: controller,
       validator: validator,
       length: 6,
-      readOnly: true,
-      autofocus: true,
+      readOnly: readOnly,
+      autofocus: autoFocus,
       enabled: enabled,
       onChanged: onChanged,
       defaultPinTheme: pinTheme ?? defaultPinTheme,
       focusedPinTheme: focusedPinTheme,
       submittedPinTheme: submittedPinTheme,
-      preFilledWidget: Text("●", style: TextStyle(fontSize: 36, color: ColorConfig.whiteColor.withOpacity(0.25)),),
-      // obscuringCharacter: "*",
+      preFilledWidget: Text(
+        "●",
+        style: TextStyle(
+          fontSize: 36,
+          color: ColorConfig.whiteColor.withValues(alpha: 0.25),
+        ),
+      ),
       obscureText: obsecureText ?? false,
       showCursor: true,
       onCompleted: onCompleted,
-      // focusNode: focusNode,
     );
   }
 }
 
-
-class CustomPinViewBottomSheet extends StatelessWidget {
-  CustomPinViewBottomSheet({
-    super.key, this.obsecureText = false, this.onCompleted,  this.autoFocus = false,
-    this.controller, this.onChange, this.isPinClearNeeded = true});
+class CustomPinViewBottomSheet extends StatefulWidget {
+  const CustomPinViewBottomSheet({
+    super.key,
+    this.obsecureText = true,
+    this.onCompleted,
+    this.controller,
+    this.onChange,
+    this.isPinClearNeeded = true,
+  });
 
   final TextEditingController? controller;
   final Function(String)? onCompleted;
   final bool? obsecureText;
-  final bool autoFocus;
   final Function(String)? onChange;
-  bool? isPinClearNeeded = true;
+  final bool isPinClearNeeded;
+
+  @override
+  State<CustomPinViewBottomSheet> createState() =>
+      _CustomPinViewBottomSheetState();
+}
+
+class _CustomPinViewBottomSheetState extends State<CustomPinViewBottomSheet> {
+  @override
+  void initState() {
+    super.initState();
+    // Once per opening; doing it in build would erase digits while typing.
+    if (widget.isPinClearNeeded) widget.controller?.clear();
+  }
 
   @override
   Widget build(BuildContext context) {
-    isPinClearNeeded == true ? controller?.clear() : null;
     return Pinput(
       enabled: false,
       readOnly: true,
-      controller: controller,
+      controller: widget.controller,
       length: 6,
       defaultPinTheme: defaultPinThemeForPin,
       focusedPinTheme: focusedPinThemeForPin,
       submittedPinTheme: submittedPinThemeForPin,
-      preFilledWidget: Text("●", style: TextStyle(fontSize: 20, color: ColorConfig.textColorSecondary.withOpacity(0.25)),),
-      // obscuringCharacter: "*",
-      obscureText: true,
+      preFilledWidget: Text(
+        "●",
+        style: TextStyle(
+          fontSize: 20,
+          color: ColorConfig.textColorSecondary.withValues(alpha: 0.25),
+        ),
+      ),
+      obscureText: widget.obsecureText ?? true,
       showCursor: false,
-      onChanged: onChange,
-      // focusNode: focusNode,
+      onChanged: widget.onChange,
+      onCompleted: widget.onCompleted,
     );
   }
 }
