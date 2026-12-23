@@ -8,8 +8,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../config/color_config.dart';
 
-Widget dottedLine({double height = 1, double width = 1, Color color = Colors.black}){
-  return  DottedLine(
+Widget dottedLine({
+  double height = 1,
+  double width = 1,
+  Color color = Colors.black,
+}) {
+  return DottedLine(
     direction: Axis.horizontal,
     alignment: WrapAlignment.center,
     lineLength: double.infinity,
@@ -25,8 +29,7 @@ Widget dottedLine({double height = 1, double width = 1, Color color = Colors.bla
   );
 }
 
-
-Widget customAvatarByName(String name, {double size = 80}){
+Widget customAvatarByName(String name, {double size = 80}) {
   return Center(
     child: Initicon(
       text: name,
@@ -52,32 +55,34 @@ Color getRandomColor() {
   );
 }
 
+/// A translucent panel. The app background is already blurred, so this only
+/// needs [blur] when it sits on top of sharp content: each blurred panel costs
+/// an extra render pass on every frame, so avoid it inside lists.
 Widget glassView({
   required Widget child,
-  double blur = 15,
+  double blur = 0,
   double opacity = 0.1,
   double borderRadius = 16,
   Color color = Colors.white,
   EdgeInsetsGeometry padding = const EdgeInsets.all(8),
 }) {
+  final radius = BorderRadius.circular(borderRadius);
+  final panel = Container(
+    padding: padding,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: opacity),
+      borderRadius: radius,
+      border: Border.all(color: color.withValues(alpha: 0.1), width: 1.w),
+    ),
+    child: child,
+  );
+  if (blur <= 0) return panel;
+
   return ClipRRect(
-    borderRadius: BorderRadius.circular(borderRadius),
+    borderRadius: radius,
     child: BackdropFilter(
       filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-      child: Container(
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: opacity),
-          borderRadius: BorderRadius.circular(borderRadius),
-          border: Border.all(
-            color: color.withValues(alpha: 0.1),
-            width: 1.w,
-          ),
-        ),
-        child: Padding(
-          padding: padding,
-          child: child,
-        ),
-      ),
+      child: panel,
     ),
   );
 }

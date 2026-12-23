@@ -1,28 +1,25 @@
-import 'dart:convert';
+import 'dart:async';
 
-import 'package:bs23/core/global/util/shared_preferences.dart';
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import '../../../core/config/router_config.dart';
-import '../../../core/global/global_features/controller/base_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class SignInController extends BaseController{
+import '../../../core/global/global_features/controller/auth_controller.dart';
+import '../repository/sign_in_repository.dart';
 
+class SignInController extends AsyncNotifier<void> {
+  @override
+  FutureOr<void> build() {}
 
-  final formKey = GlobalKey<FormState>();
-  final TextEditingController emailController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
-
-
-  Future<bool> generateBasicAuthToken({
-    required BuildContext context,
-    required String email,
-    required String password,
-  }) async{
-    final credentials = '$email:$password';
-    final encoded = base64Encode(utf8.encode(credentials));
-    SharedPreference.storeAccessToken(encoded);
-    context.pushReplacement(RouterPath.dashboardScreenPath);
-    return true;
+  /// On success the router opens the dashboard by itself.
+  Future<void> signIn({required String email, required String pin}) async {
+    if (state.isLoading) return;
+    state = const AsyncLoading();
+    final auth = ref.read(authControllerProvider.notifier);
+    final result = await AsyncValue.guard(() async {
+      final token = await ref
+          .read(signInRepositoryProvider)
+          .signIn(email: email, pin: pin);
+      await auth.startSession(token);
+    });
+    if (ref.mounted) state = result;
   }
 }

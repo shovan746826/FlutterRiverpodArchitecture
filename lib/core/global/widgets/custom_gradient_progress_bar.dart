@@ -7,10 +7,10 @@ class GradientProgressBar extends StatelessWidget {
   final double height;
 
   const GradientProgressBar({
-    Key? key,
+    super.key,
     required this.value,
     this.height = 10.0,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +27,14 @@ class GradientProgressBar extends StatelessWidget {
             children: [
               // Gradient foreground
               Container(
-                width: constraints.maxWidth * value,
+                width: constraints.maxWidth * value.clamp(0.0, 1.0),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [ColorConfig.primaryColor, ColorConfig.primaryColor, ColorConfig.redColor], // 💙 blue gradient
+                    colors: [
+                      ColorConfig.primaryColor,
+                      ColorConfig.primaryColor,
+                      ColorConfig.redColor,
+                    ], // 💙 blue gradient
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
@@ -44,4 +48,3 @@ class GradientProgressBar extends StatelessWidget {
     );
   }
 }
-

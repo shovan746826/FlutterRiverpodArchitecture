@@ -3,7 +3,6 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
-//    id("com.google.gms.google-services") // ✅ Add this for Firebase
 }
 
 
@@ -27,7 +26,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.example.bs23"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -35,14 +34,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         applicationId "com.example.bs23"
-        minSdkVersion 28
-        targetSdkVersion 36
+        minSdk = 28
+        targetSdk = 36
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true
@@ -61,7 +56,10 @@ android {
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            // Without key.properties the release build stays unsigned.
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             // Enable shrinking & obfuscation for production builds if desired
             minifyEnabled true
             // Enable resource shrinking
@@ -69,12 +67,15 @@ android {
             // ProGuard rules
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
-        debug {
-            signingConfig signingConfigs.release
-        }
     }
 }
 
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
 
 flutter {
     source = "../.."

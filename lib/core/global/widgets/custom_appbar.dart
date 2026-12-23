@@ -1,56 +1,58 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 
 import '../../config/color_config.dart';
 
+enum TitleAlignment { left, center }
 
-PreferredSizeWidget? GlobalAppBar({
-  String? title,
-  Color titleColor = ColorConfig.textColorDark,
-  TitleAlignment titleAlignment = TitleAlignment.center,
-  FontWeight? titleFontWeight = FontWeight.normal,
-  Color iconThemeColor = Colors.white,
-  Color backgroundColor = Colors.transparent,
-  Widget customIcon = const SizedBox.shrink(),
-  Function? onBackPressed,
-}){
-  return AppBar(
-    backgroundColor: backgroundColor,
+class GlobalAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const GlobalAppBar({
+    super.key,
+    this.title,
+    this.titleColor = ColorConfig.textColorDark,
+    this.titleAlignment = TitleAlignment.center,
+    this.titleFontWeight = FontWeight.normal,
+    this.iconThemeColor = Colors.white,
+    this.backgroundColor = Colors.transparent,
+    this.customIcon,
+    this.onBackPressed,
+  });
 
-    iconTheme: IconThemeData(color: iconThemeColor),
-    leading: Navigator.canPop(Get.context!)
-        ? GestureDetector(
-      onTap: () => onBackPressed ?? Navigator.pop(Get.context!),
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Icon(
-          Icons.arrow_back_ios_new,
-          color: iconThemeColor,
-          size: 20,
+  final String? title;
+  final Color titleColor;
+  final TitleAlignment titleAlignment;
+  final FontWeight titleFontWeight;
+  final Color iconThemeColor;
+  final Color backgroundColor;
+  final Widget? customIcon;
+  final VoidCallback? onBackPressed;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBar(
+      backgroundColor: backgroundColor,
+      iconTheme: IconThemeData(color: iconThemeColor),
+      automaticallyImplyLeading: false,
+      leading: Navigator.canPop(context)
+          ? IconButton(
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+              onPressed: onBackPressed ?? () => Navigator.maybePop(context),
+            )
+          : null,
+      centerTitle: titleAlignment == TitleAlignment.center,
+      title: Text(
+        title ?? '',
+        style: TextStyle(
+          fontSize: 16.sp,
+          color: titleColor,
+          fontWeight: titleFontWeight,
         ),
       ),
-    ) : null,
-    actions: [
-      titleAlignment ==  TitleAlignment.center ?
-      const Spacer() : Navigator.canPop(Get.context!) ? SizedBox(width: 48.w,) : SizedBox(width: 12.w,),
-
-      Text(title ?? "",
-          style: TextStyle(
-            fontSize: 16.sp,
-            color: titleColor,
-            fontWeight: titleFontWeight,
-          )
-      ),
-
-      const Spacer(),
-
-      customIcon,
-    ],
-  );
-}
-
-enum TitleAlignment {
-  left,
-  center,
+      actions: [?customIcon],
+    );
+  }
 }

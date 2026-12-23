@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../../config/asset_config.dart';
-
 
 class CustomImageView extends StatelessWidget {
   final String? imagePath;
@@ -18,7 +16,6 @@ class CustomImageView extends StatelessWidget {
   final BoxBorder? border;
   final VoidCallback? onTap;
 
-  final String placeHolder;
   final Widget? placeHolderWidget;
 
   const CustomImageView({
@@ -33,7 +30,6 @@ class CustomImageView extends StatelessWidget {
     this.radius,
     this.border,
     this.onTap,
-    this.placeHolder = "assets/icons/not_found.png",
     this.placeHolderWidget,
   });
 
@@ -43,17 +39,14 @@ class CustomImageView extends StatelessWidget {
 
     if (border != null) {
       child = Container(
-        decoration: BoxDecoration(
-          border: border,
-          borderRadius: radius,
-        ),
+        decoration: BoxDecoration(border: border, borderRadius: radius),
         child: child,
       );
     }
 
     if (radius != null) {
       child = ClipRRect(
-        borderRadius: radius  ?? BorderRadius.zero,
+        borderRadius: radius ?? BorderRadius.zero,
         child: child,
       );
     }
@@ -85,7 +78,6 @@ class CustomImageView extends StatelessWidget {
         return _buildNetwork();
       case ImageType.png:
       case ImageType.unknown:
-      default:
         return _buildAsset();
     }
   }
@@ -97,7 +89,7 @@ class CustomImageView extends StatelessWidget {
         height: height,
         width: width,
         fit: fit,
-        color: color,
+        colorFilter: _svgColorFilter,
         placeholderBuilder: (_) => _buildPlaceHolder(),
       );
     } else {
@@ -106,7 +98,7 @@ class CustomImageView extends StatelessWidget {
         height: height,
         width: width,
         fit: fit,
-        color: color,
+        colorFilter: _svgColorFilter,
       );
     }
   }
@@ -118,18 +110,18 @@ class CustomImageView extends StatelessWidget {
       width: width,
       fit: fit,
       color: color,
-      errorBuilder: (_, __, ___) => _buildError(),
+      errorBuilder: (_, _, _) => _buildError(),
     );
   }
 
   Widget _buildFile() {
     return Image.file(
-      File(imagePath!),
+      _file,
       height: height,
       width: width,
       fit: fit,
       color: color,
-      errorBuilder: (_, __, ___) => _buildError(),
+      errorBuilder: (_, _, _) => _buildError(),
     );
   }
 
@@ -147,16 +139,16 @@ class CustomImageView extends StatelessWidget {
           if (loadingProgress == null) return child;
           return _buildPlaceHolder();
         },
-        errorBuilder: (_, __, ___) => _buildError(),
+        errorBuilder: (_, _, _) => _buildError(),
       );
     } else if (imagePath!.startsWith('file://') || imagePath!.startsWith('/')) {
       return Image.file(
-        File(imagePath!),
+        _file,
         height: height,
         width: width,
         fit: fit,
         color: color,
-        errorBuilder: (_, __, ___) => _buildError(),
+        errorBuilder: (_, _, _) => _buildError(),
       );
     } else {
       return Image.asset(
@@ -165,7 +157,7 @@ class CustomImageView extends StatelessWidget {
         width: width,
         fit: fit,
         color: color,
-        errorBuilder: (_, __, ___) => _buildError(),
+        errorBuilder: (_, _, _) => _buildError(),
       );
     }
   }
@@ -182,7 +174,7 @@ class CustomImageView extends StatelessWidget {
         height: height,
         width: width,
         fit: BoxFit.contain,
-        color: color,
+        colorFilter: _svgColorFilter,
         placeholderBuilder: (_) => _buildPlaceHolder(),
       );
     }
@@ -193,30 +185,26 @@ class CustomImageView extends StatelessWidget {
       width: width,
       fit: fit,
       color: color,
-      placeholder: (_, __) => _buildPlaceHolder(),
-      errorWidget: (_, __, ___) => _buildError(),
+      placeholder: (_, _) => _buildPlaceHolder(),
+      errorWidget: (_, _, _) => _buildError(),
     );
   }
 
-  Widget _buildPlaceHolder() {
-    return placeHolderWidget ??
-        Image.asset(
-          placeHolder,
-          height: height,
-          width: width,
-          fit: fit,
-          color: color,
-          errorBuilder: (_, __, ___) => _buildError(),
-        );
-  }
+  ColorFilter? get _svgColorFilter =>
+      color == null ? null : ColorFilter.mode(color!, BlendMode.srcIn);
+
+  File get _file => imagePath!.startsWith('file://')
+      ? File.fromUri(Uri.parse(imagePath!))
+      : File(imagePath!);
+
+  Widget _buildPlaceHolder() =>
+      placeHolderWidget ?? SizedBox(height: height, width: width);
 
   Widget _buildError() {
-    return Image.asset(
-      AssetConfig.notFound,
+    return SizedBox(
       height: height ?? 40,
       width: width,
-      fit: fit,
-      color: color,
+      child: Icon(Icons.broken_image_outlined, color: color ?? Colors.grey),
     );
   }
 }
@@ -227,7 +215,9 @@ extension ImageTypeExtension on String {
     if (endsWith('.svg')) return ImageType.svg;
     if (startsWith('file://') || startsWith('/')) return ImageType.file;
     if (endsWith('.gif')) return ImageType.gif;
-    if (endsWith('.png') || endsWith('.jpg') || endsWith('.jpeg')) return ImageType.png;
+    if (endsWith('.png') || endsWith('.jpg') || endsWith('.jpeg')) {
+      return ImageType.png;
+    }
     return ImageType.unknown;
   }
 }

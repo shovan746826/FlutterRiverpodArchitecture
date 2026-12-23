@@ -1,53 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
-
-CustomTransitionPage buildPageWithTransition<T>({
-  required BuildContext context,
-  required GoRouterState state,
-  required Widget child,
-  int durationMilliseconds = 500,
-  AppTransitionType transitionType = AppTransitionType.slideFromRight,
-}) {
-  return CustomTransitionPage<T>(
-    key: state.pageKey,
-    child: child,
-    transitionDuration: Duration(milliseconds: durationMilliseconds),
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      switch (transitionType) {
-        case AppTransitionType.fade:
-          return FadeTransition(opacity: animation, child: child);
-
-        case AppTransitionType.slideFromLeft:
-          return SlideTransition(
-            position: Tween<Offset>(begin: const Offset(-1, 0), end: Offset.zero).animate(animation),
-            child: child,
-          );
-
-        case AppTransitionType.slideFromBottom:
-          return SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(animation),
-            child: child,
-          );
-
-        case AppTransitionType.scale:
-          return ScaleTransition(scale: animation, child: child);
-
-        case AppTransitionType.slideFromRight:
-          return SlideTransition(
-            position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(animation),
-            child: child,
-          );
-
-        // default:
-        //   return SlideTransition(
-        //     position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(animation),
-        //     child: child,
-        //   );
-      }
-    },
-  );
-}
-
 
 enum AppTransitionType {
   fade,
@@ -57,3 +9,38 @@ enum AppTransitionType {
   scale,
 }
 
+Page<T> buildPageWithTransition<T>({
+  required GoRouterState state,
+  required Widget child,
+  int durationMilliseconds = 300,
+  AppTransitionType transitionType = AppTransitionType.slideFromRight,
+}) {
+  if (transitionType == AppTransitionType.slideFromRight) {
+    // Moves the previous page along with it and supports swiping back.
+    return CupertinoPage<T>(key: state.pageKey, child: child);
+  }
+
+  final duration = Duration(milliseconds: durationMilliseconds);
+  return CustomTransitionPage<T>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: duration,
+    reverseTransitionDuration: duration,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
+
+      Widget slideFrom(Offset begin) => SlideTransition(
+        position: curved.drive(Tween(begin: begin, end: Offset.zero)),
+        child: child,
+      );
+
+      return switch (transitionType) {
+        AppTransitionType.fade => FadeTransition(opacity: curved, child: child),
+        AppTransitionType.scale => ScaleTransition(scale: curved, child: child),
+        AppTransitionType.slideFromRight => slideFrom(const Offset(1, 0)),
+        AppTransitionType.slideFromLeft => slideFrom(const Offset(-1, 0)),
+        AppTransitionType.slideFromBottom => slideFrom(const Offset(0, 1)),
+      };
+    },
+  );
+}

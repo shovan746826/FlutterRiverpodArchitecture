@@ -1,89 +1,80 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
-import 'package:fluttertoast/fluttertoast.dart';
+
+import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
-class InAppPurchases{
-  final InAppPurchase _iap = InAppPurchase.instance;
-  // final Set<String> _productIds = {'100_coin'};
-  late StreamSubscription<List<PurchaseDetails>> _subscription;
-  Future<bool> Function(PurchaseDetails purchaseDetails) purchaseCompleteFunction;
-
-
- InAppPurchases({required this.purchaseCompleteFunction}) {
+/// Create once, keep it while purchases can arrive, and call [dispose] when the
+/// owner goes away.
+class InAppPurchases {
+  InAppPurchases({
+    required this.purchaseCompleteFunction,
+    required this.onMessage,
+  }) {
     _subscription = _iap.purchaseStream.listen(_handlePurchaseUpdates);
   }
 
-  void dispose() {
-    _subscription.cancel();
-  }
+  final InAppPurchase _iap = InAppPurchase.instance;
+  late final StreamSubscription<List<PurchaseDetails>> _subscription;
 
-  Future<void> initializeInAppPurchases({required Set<String> productIds}) async {// TODO call it when click item
-    final bool available = await _iap.isAvailable();
-    if (!available) {
-      Fluttertoast.showToast(msg: "In-App Purchase not available.");
+  /// Verifies the purchase on the backend and returns true once delivered.
+  final Future<bool> Function(PurchaseDetails purchaseDetails)
+  purchaseCompleteFunction;
+
+  /// Receives short texts to show to the user.
+  final void Function(String message) onMessage;
+
+  void dispose() => _subscription.cancel();
+
+  Future<void> initializeInAppPurchases({
+    required Set<String> productIds,
+  }) async {
+    if (!await _iap.isAvailable()) {
+      onMessage('In-App Purchase not available.');
       return;
     }
 
-    final ProductDetailsResponse response =
-    await _iap.queryProductDetails(productIds);
-    // 🔍 Print the full response for debugging
-    debugPrint("🧾 ProductDetailsResponse: ${response.productDetails.first.id}");
-    debugPrint("🛍️ Products loaded: ${response.productDetails.map((p) => p.title).toList()}");
-    debugPrint("❌ Not found IDs: ${response.notFoundIDs}");
-    debugPrint("⚠️ Error: ${response.error?.message}");
-
-    if (response.error != null || response.notFoundIDs.isNotEmpty) {
-      Fluttertoast.showToast(msg: "Failed to load products.");
-      debugPrint("⚠️ Error: Failed to load products.");
+    final response = await _iap.queryProductDetails(productIds);
+    if (response.error != null || response.productDetails.isEmpty) {
+      debugPrint(
+        'Products not loaded: ${response.error?.message}, '
+        'not found: ${response.notFoundIDs}',
+      );
+      onMessage('Failed to load products.');
       return;
     }
 
     await buyProduct(response.productDetails.first);
   }
 
-  Future buyProduct(ProductDetails product) async{
-    debugPrint("⚠️ ProductDetails: ${product.title}");
-    final PurchaseParam purchaseParam = PurchaseParam(productDetails: product);
-    await _iap.buyNonConsumable(purchaseParam: purchaseParam); // or .buyNonConsumable
-    if (product.id.contains("sub")) {
-      // subscription
+  Future<void> buyProduct(ProductDetails product) async {
+    final purchaseParam = PurchaseParam(productDetails: product);
+    if (product.id.contains('sub')) {
       await _iap.buyNonConsumable(purchaseParam: purchaseParam);
     } else {
-      // consumable item
-      await _iap.buyConsumable(purchaseParam: purchaseParam, autoConsume: true);
+      await _iap.buyConsumable(purchaseParam: purchaseParam);
     }
   }
 
-  void _handlePurchaseUpdates(List<PurchaseDetails> purchases) async {
-    debugPrint("⚠️ _handlePurchaseUpdates: ${purchases.first.status}");
-    for (var purchase in purchases) {
-      if (purchase.status == PurchaseStatus.purchased) {
-        Fluttertoast.showToast(msg: "Purchase successful!");
-
-        purchase.productID;//product ID
-        purchase.purchaseID;//purchase ID
-        purchase.verificationData.serverVerificationData;//purchase token
-        // Call your backend API
-        var result = await purchaseCompleteFunction(purchase);
-
-        if (purchase.pendingCompletePurchase) {
-          await _iap.completePurchase(purchase);
-        }
-
-        if(result){
-          dispose();
-        }
-      } else if (purchases.first.status == PurchaseStatus.canceled) {
-        dispose();
-      }else if (purchases.first.status == PurchaseStatus.error) {
-        Fluttertoast.showToast(
-          msg: "Purchase failed: ${purchases.first.error?.message ?? "Unknown error"}",
-        );
-      }else{
-        dispose();
+  Future<void> _handlePurchaseUpdates(List<PurchaseDetails> purchases) async {
+    for (final purchase in purchases) {
+      switch (purchase.status) {
+        case PurchaseStatus.pending:
+          continue;
+        case PurchaseStatus.purchased:
+        case PurchaseStatus.restored:
+          // Left uncompleted on failure so the store delivers it again.
+          if (!await purchaseCompleteFunction(purchase)) continue;
+          onMessage('Purchase successful!');
+        case PurchaseStatus.error:
+          onMessage(
+            'Purchase failed: ${purchase.error?.message ?? 'Unknown error'}',
+          );
+        case PurchaseStatus.canceled:
+          break;
+      }
+      if (purchase.pendingCompletePurchase) {
+        await _iap.completePurchase(purchase);
       }
     }
   }
-
 }

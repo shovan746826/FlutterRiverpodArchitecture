@@ -1,12 +1,10 @@
-/// tnx_id : 123
-/// action : "Approved"
-/// id : 101
+// tnx_id : 123
+// action : "Approved"
+// id : 101
+library;
 
 class UpdateTexResponseModel {
-  UpdateTexResponseModel({
-      this.tnxId, 
-      this.action, 
-      this.id,});
+  UpdateTexResponseModel({this.tnxId, this.action, this.id});
 
   UpdateTexResponseModel.fromJson(dynamic json) {
     tnxId = json['tnx_id'];

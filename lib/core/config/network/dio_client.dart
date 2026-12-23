@@ -1,37 +1,37 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../global/global_features/controller/auth_controller.dart';
+import '../api_config.dart';
+import 'auth_interceptor.dart';
 import 'custom_interceptor.dart';
 
-class DioClient {
-  final Dio dio;
+/// The single [Dio] instance shared by every repository.
+final dioProvider = Provider<Dio>((ref) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: UrlUtils.baseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 30),
+      contentType: Headers.jsonContentType,
+    ),
+  );
 
-  DioClient._internal(this.dio);
+  dio.interceptors.add(
+    AuthInterceptor(
+      readToken: () => ref.read(authControllerProvider.notifier).token,
+      onUnauthorized: () => ref.read(authControllerProvider.notifier).signOut(),
+    ),
+  );
 
-
-  factory DioClient() {
-    return DioClient._internal(createDio());
-  }
-
-
-  static Dio createDioWithBaseUrl() {
-    return Dio(BaseOptions());
-  }
-
-
-  static Dio createDio() {
-    var dio = createDioWithBaseUrl();
-
+  if (kDebugMode) {
     dio.interceptors.add(
-      CustomInterceptor(
-        requestHeader: true,
-        requestBody: true,
-        responseBody: true,
-        responseHeader: false,
-        error: true,
-        compact: true,
-        maxWidth: 1000,
-      ),
+      CustomInterceptor(requestHeader: true, requestBody: true, maxWidth: 1000),
     );
-
-    return dio;
   }
-}
+
+  ref.onDispose(dio.close);
+  return dio;
+});

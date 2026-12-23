@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+/// Shrinks [child] slightly while it is pressed.
 class CustomWidgetClickEffect extends StatefulWidget {
   const CustomWidgetClickEffect({
     super.key,
     required this.child,
-    this.borderRadius, // large = more circular
+    this.borderRadius,
     this.onTap,
     this.onLongPress,
   });
@@ -15,44 +16,36 @@ class CustomWidgetClickEffect extends StatefulWidget {
   final VoidCallback? onLongPress;
 
   @override
-  State<CustomWidgetClickEffect> createState() => _CustomWidgetClickEffectState();
+  State<CustomWidgetClickEffect> createState() =>
+      _CustomWidgetClickEffectState();
 }
 
 class _CustomWidgetClickEffectState extends State<CustomWidgetClickEffect> {
-  var padding = 0.0;
+  bool _isPressed = false;
+
+  void _setPressed(bool value) => setState(() => _isPressed = value);
 
   @override
   Widget build(BuildContext context) {
+    final radius = widget.borderRadius;
     return GestureDetector(
-        onTap: widget.onTap,
-        onLongPress: widget.onLongPress,
-
-        onTapCancel: () {
-          setState(() {
-            padding = 0;
-          });
-        },
-
-        onTapUp: (_) {
-          setState(() {
-            padding = 0;
-          });
-        },
-        onTapDown: (_) {
-          setState(() {
-            padding = 4;
-          });
-        },
-
-        child: AnimatedContainer(
-          padding: EdgeInsets.all(padding),
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      child: AnimatedScale(
+        scale: _isPressed ? 0.95 : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: DecoratedBox(
           decoration: BoxDecoration(
             color: Colors.black.withAlpha(50),
-            borderRadius: widget.borderRadius == null ? null : BorderRadius.circular(widget.borderRadius ?? 0),
+            borderRadius: radius == null ? null : BorderRadius.circular(radius),
           ),
-          duration: const Duration(milliseconds: 10),
           child: widget.child,
-        )
+        ),
+      ),
     );
   }
 }

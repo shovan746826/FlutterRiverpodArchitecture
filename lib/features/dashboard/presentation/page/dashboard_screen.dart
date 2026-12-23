@@ -1,16 +1,19 @@
-import 'package:bs23/core/config/color_config.dart';
-import 'package:bs23/core/global/widgets/app_background_view.dart';
-import 'package:bs23/core/global/widgets/custom_appbar.dart';
-import 'package:bs23/features/dashboard/provider/dashboard_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/network/api_exception.dart';
+import '../../../../core/config/color_config.dart';
+import '../../../../core/config/router_config.dart';
+import '../../../../core/global/global_features/controller/auth_controller.dart';
 import '../../../../core/global/util/global_function.dart';
-import '../../../../core/global/widgets/CommonListShimmer.dart';
+import '../../../../core/global/widgets/app_background_view.dart';
+import '../../../../core/global/widgets/common_list_shimmer.dart';
+import '../../../../core/global/widgets/custom_appbar.dart';
+import '../../../../core/global/widgets/error_retry_view.dart';
+import '../../provider/dashboard_provider.dart';
 import '../component/dashboard_component.dart';
-
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -20,29 +23,30 @@ class DashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  final _searchController = TextEditingController();
 
   @override
-  void initState() {
-    // TODO: implement initState
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) async{
-      ref.read(getTransactionListProvider.notifier).clearState();
-      ref.read(getTransactionListProvider.notifier).getTransactionList();
-    });
-    super.initState();
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    ref.read(searchQueryProvider.notifier).clear();
+    hideKeyboard();
   }
 
   @override
   Widget build(BuildContext context) {
+    final transactions = ref.watch(dashboardControllerProvider);
 
-    var controller = ref.watch(dashboardController);
-
-    var contactSearchEnable = ref.watch(searchEnableProvider);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if(!contactSearchEnable){
-        ref.read(searchFilterListProvider.notifier).state = ref.watch(getTransactionListProvider).value ?? [];
+    // A failed refresh keeps the old list, so say that it failed.
+    ref.listen(dashboardControllerProvider, (_, next) {
+      if (next.hasError && next.hasValue && !next.isLoading) {
+        showMessage(context, errorMessage(next.error!));
       }
     });
-    var getTransactionList = ref.watch(getTransactionListProvider);
 
     return BackgroundView(
       child: Scaffold(
@@ -53,126 +57,120 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           titleColor: ColorConfig.whiteColor,
           backgroundColor: ColorConfig.primaryColor,
           customIcon: IconButton(
-            icon: Icon(Icons.logout,
+            tooltip: 'Sign out',
+            icon: Icon(
+              Icons.logout,
               color: ColorConfig.whiteColor,
               size: 20.sp,
             ),
-            onPressed: () {
-              logout(context);
-            },
+            onPressed: () =>
+                ref.read(authControllerProvider.notifier).signOut(),
           ),
         ),
-        body: RefreshIndicator(
-          onRefresh: () async{
-            ref.read(getTransactionListProvider.notifier).clearState();
-            ref.read(getTransactionListProvider.notifier).getTransactionList();
-          },
-          child: Padding(
-            padding: EdgeInsets.all(16.0.sp),
-            child: Column(
-              children: [
-                Container(
-                  height: 48.h,
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  margin: EdgeInsets.only(bottom: 12.h),
-                  decoration: BoxDecoration(
-                    color: ColorConfig.transparentColor,
-                    borderRadius: BorderRadius.circular(16.r),
-                    border: Border.all(
-                      color: ColorConfig.greyColor,
-                      width: 1,
+        body: Padding(
+          padding: EdgeInsets.fromLTRB(16.r, 16.r, 16.r, 0),
+          child: Column(
+            children: [
+              _buildSearchField(),
+              SizedBox(height: 12.h),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: transactions.when(
+                    skipError: true,
+                    data: (_) => _buildList(),
+                    loading: () => const CommonListShimmer(),
+                    error: (error, _) => ErrorRetryView(
+                      message: errorMessage(error),
+                      onRetry: () =>
+                          ref.invalidate(dashboardControllerProvider),
                     ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.search,
-                        size: 16.sp,
-                        color: ColorConfig.greyColor,
-                      ),
-
-                      SizedBox(width: 8.w),
-
-                      Expanded(
-                        child: TextField(
-                          controller: controller.searchTextController,
-                          focusNode: controller.searchFocusNode,
-                          autofocus: false,
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: ColorConfig.whiteColor,
-                            fontWeight: FontWeight.w300,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: "Search by name",
-                            hintStyle: TextStyle(
-                              fontSize: 12.sp,
-                              color: ColorConfig.greyColor,
-                              fontWeight: FontWeight.w300,
-                            ),
-                            isDense: true, // 🔑 removes extra height
-                            contentPadding: EdgeInsets.zero, // 🔑 aligns with icons
-                            border: InputBorder.none,
-                          ),
-                          onEditingComplete: () {
-                            FocusScope.of(Get.context!).unfocus();
-                            ref.read(getTransactionListProvider.notifier).searchTransactionList("");
-                          },
-                          onChanged: (value) {
-                            ref.read(getTransactionListProvider.notifier).searchTransactionList(value);
-                          },
-                          maxLines: 1,
-                          textInputAction: TextInputAction.done,
-                        ),
-                      ),
-
-                      SizedBox(width: 8.w),
-
-                      GestureDetector(
-                        onTap: () {
-                          controller.searchTextController.clear();
-                          ref.read(getTransactionListProvider.notifier).searchTransactionList("");
-                          FocusScope.of(Get.context!).unfocus();
-                          ref.read(dashboardController.notifier).searchFocusNode.unfocus();
-                        },
-                        child: Icon(
-                          Icons.cancel_outlined,
-                          size: 16.sp,
-                          color: ColorConfig.greyColor,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
-
-
-
-
-                Expanded(
-                  child: getTransactionList.when(
-                      data: (data) {
-                        return ListView.builder(
-                            itemCount: data.length,
-                            itemBuilder: (context, index) {
-                              var item = data[index];
-                              return transactionListItemView(context, item: item);
-                            }
-                        );
-                      },
-                    loading: () => CommonListShimmer(),
-                    error: (err, _) => SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(child: Text('Error: $err')),
-                    ),
-                  )
-                )
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
-}
 
+  Widget _buildList() {
+    final items = ref.watch(filteredTransactionsProvider);
+    return RefreshIndicator(
+      onRefresh: ref.read(dashboardControllerProvider.notifier).refresh,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.only(bottom: 16.h),
+        itemCount: items.isEmpty ? 1 : items.length,
+        separatorBuilder: (_, _) => SizedBox(height: 8.h),
+        itemBuilder: (context, index) {
+          if (items.isEmpty) {
+            return Padding(
+              padding: EdgeInsets.only(top: 48.h),
+              child: const Text(
+                'No transactions found',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: ColorConfig.greyColor),
+              ),
+            );
+          }
+          final item = items[index];
+          final reference = item.reference;
+          return TransactionCard(
+            item: item,
+            onTap: reference == null
+                ? null
+                : () => context.push(
+                    RouterPath.transactionDetailsPath(reference),
+                  ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return Container(
+      height: 48.h,
+      padding: EdgeInsets.only(left: 16.w),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: ColorConfig.greyColor),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.search, size: 16.sp, color: ColorConfig.greyColor),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              style: TextStyle(fontSize: 12.sp, color: ColorConfig.whiteColor),
+              decoration: InputDecoration(
+                hintText: 'Search by name',
+                hintStyle: TextStyle(
+                  fontSize: 12.sp,
+                  color: ColorConfig.greyColor,
+                ),
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+              ),
+              textInputAction: TextInputAction.search,
+              onChanged: ref.read(searchQueryProvider.notifier).search,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Clear search',
+            onPressed: _clearSearch,
+            icon: Icon(
+              Icons.cancel_outlined,
+              size: 16.sp,
+              color: ColorConfig.greyColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

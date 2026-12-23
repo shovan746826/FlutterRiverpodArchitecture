@@ -1,88 +1,93 @@
-import 'package:bs23/features/dashboard/presentation/page/dashboard_screen.dart';
-import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/dashboard/model/response/TransactionListResponseModel.dart';
+import '../../features/dashboard/presentation/page/dashboard_screen.dart';
 import '../../features/dashboard/presentation/page/transaction_details_screen.dart';
 import '../../features/sign_in/presentation/page/sign_in_screen.dart';
 import '../../features/splash/presentation/page/splash_screen.dart';
+import '../global/global_features/controller/auth_controller.dart';
 import '../global/widgets/custom_transition_page.dart';
-import '../global/widgets/system_maintainence_screen.dart';
-
-
-const String splashScreen = "/splashScreen";
-const String signInScreen = "/signInScreen";
-const String systemMaintenanceScreen = "/systemMaintenanceScreen";
-
-const String dashboardScreen = "/dashboardScreen";
-const String transactionDetailsScreen = "/transactionDetailsScreen";
-
-
-
-
-var goRouter = GoRouter(
-    navigatorKey: Get.key,
-    debugLogDiagnostics: true,
-    initialLocation: splashScreen,
-    routes: [
-      GoRoute(
-          path: splashScreen,
-          pageBuilder: (context, state) => buildPageWithTransition(
-            context: context,
-            state: state,
-            transitionType: AppTransitionType.fade, // 👈 fade for splash
-            child: SplashScreen(),
-          ),
-      ),
-
-      GoRoute(
-          path: signInScreen,
-          pageBuilder: (context, state) => buildPageWithTransition(
-            context: context,
-            state: state,
-            child: SignInScreen(),
-          ),
-      ),
-
-      GoRoute(
-          path: systemMaintenanceScreen,
-          pageBuilder: (context, state) => buildPageWithTransition(
-            context: context,
-            state: state,
-            child: SystemMaintenanceScreen(),
-          ),
-      ),
-
-      GoRoute(
-          path: dashboardScreen,
-          pageBuilder: (context, state) => buildPageWithTransition(
-            context: context,
-            state: state,
-            child: DashboardScreen(),
-          ),
-        routes: [
-          GoRoute(
-              path: transactionDetailsScreen,
-              pageBuilder: (context, state) {
-                final item = state.extra as TransactionListResponseModel;
-                return buildPageWithTransition(
-                  context: context,
-                  state: state,
-                  child: TransactionDetailsScreen(item: item,),
-                );
-              },
-          ),
-        ]
-      ),
-
-    ]
-);
 
 class RouterPath {
-  static const String splashScreenPath = splashScreen;
-  static const String signInScreenPath = signInScreen;
-  static const String systemMaintenanceScreenPath = systemMaintenanceScreen;
-  static const String dashboardScreenPath = dashboardScreen;
-  static const String transactionDetailsPath = "$dashboardScreen$transactionDetailsScreen";
+  const RouterPath._();
 
+  static const String splashScreenPath = '/splashScreen';
+  static const String signInScreenPath = '/signInScreen';
+  static const String dashboardScreenPath = '/dashboardScreen';
+
+  static String transactionDetailsPath(num reference) =>
+      '$dashboardScreenPath/transactionDetailsScreen/$reference';
 }
+
+final goRouterProvider = Provider<GoRouter>((ref) {
+  // Makes the router run `redirect` again whenever the session changes.
+  final authChanges = ValueNotifier(ref.read(authControllerProvider));
+  ref.listen(authControllerProvider, (_, next) => authChanges.value = next);
+
+  final router = GoRouter(
+    debugLogDiagnostics: kDebugMode,
+    initialLocation: RouterPath.splashScreenPath,
+    refreshListenable: authChanges,
+    // Unknown links lead to the start screen, which redirects by session.
+    onException: (context, state, router) =>
+        router.go(RouterPath.splashScreenPath),
+    redirect: (context, state) {
+      final location = state.matchedLocation;
+      switch (ref.read(authControllerProvider)) {
+        case AuthStatus.unknown:
+          return RouterPath.splashScreenPath;
+        case AuthStatus.signedOut:
+          return RouterPath.signInScreenPath;
+        case AuthStatus.signedIn:
+          final isEntryScreen =
+              location == RouterPath.splashScreenPath ||
+              location == RouterPath.signInScreenPath;
+          return isEntryScreen ? RouterPath.dashboardScreenPath : null;
+      }
+    },
+    routes: [
+      GoRoute(
+        path: RouterPath.splashScreenPath,
+        pageBuilder: (context, state) => buildPageWithTransition(
+          state: state,
+          transitionType: AppTransitionType.fade,
+          child: const SplashScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouterPath.signInScreenPath,
+        pageBuilder: (context, state) => buildPageWithTransition(
+          state: state,
+          transitionType: AppTransitionType.fade,
+          child: const SignInScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RouterPath.dashboardScreenPath,
+        pageBuilder: (context, state) => buildPageWithTransition(
+          state: state,
+          transitionType: AppTransitionType.fade,
+          child: const DashboardScreen(),
+        ),
+        routes: [
+          GoRoute(
+            path: 'transactionDetailsScreen/:reference',
+            pageBuilder: (context, state) => buildPageWithTransition(
+              state: state,
+              child: TransactionDetailsScreen(
+                reference: num.tryParse(state.pathParameters['reference']!),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+
+  ref.onDispose(() {
+    router.dispose();
+    authChanges.dispose();
+  });
+  return router;
+});
